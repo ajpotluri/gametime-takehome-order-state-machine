@@ -82,3 +82,11 @@ Modeled the order lifecycle through the following state transitions:
 2. **Optimistic Locking:** I would add a `@Version` attribute to `Order` for database-level concurrency control.
 3. **Client-Provided Idempotency Keys:** I would support client-generated UUID keys so clients can retry requests with updated parameters.
 4. **Automated Reconciliation Sweeper:** I would build a background worker to periodically reconcile `NEEDS_ATTENTION` orders against external provider APIs.
+
+## How AI Was Leveraged
+
+AI (Antigravity pair-programmer) was used as a force-multiplier throughout this take-home exercise in the following areas:
+
+* **Code Review & Edge-Case Identification:** Leveraged AI to review implementation code to catch subtle edge cases—such as handling ambiguous network timeouts differently than hard payment declines, and ensuring broad exception handling around compensating void transactions.
+* **Test Generation & Test Doubles:** Accelerated the creation of comprehensive unit tests and configurable test doubles (`FakePaymentGateway`, `FakeTicketIssuer`), expanding test coverage across edge-case state transition paths.
+* **Architecture & Documentation:** Collaborated with AI to refine Hexagonal (Ports & Adapters) package boundaries, structure directory layouts, and document architectural decisions cleanly.
