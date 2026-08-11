@@ -10,6 +10,42 @@ Used Java 17 and Maven for this project. You can run all the tests using:
 mvn clean test
 ```
 
+## Project Directory Structure
+
+```
+.
+├── pom.xml                                   # Maven dependencies & build configuration
+├── README.md                                 # Project documentation & architectural decisions
+└── src/
+    ├── main/java/com/gametime/checkout/
+    │   ├── domain/                           # Core domain entities, state enums, and transition rules (pure domain logic)
+    │   │   ├── Order.java                   # Domain Aggregate managing order lifecycle & transition validation
+    │   │   ├── OrderState.java              # Lifecycle states (INITIALIZED, PAYMENT_AUTHORIZED, COMPLETED, etc.)
+    │   │   └── StateTransition.java         # Immutable record tracking state history & timestamps
+    │   ├── ports/                            # Boundaries/interfaces for external service integrations
+    │   │   ├── PaymentGateway.java          # Interface for payment authorization & void operations
+    │   │   ├── TicketIssuer.java            # Interface for ticket issuance
+    │   │   ├── OrderRepository.java         # Interface for order persistence
+    │   │   └── *Request.java                # Value object DTOs passed across port boundaries
+    │   ├── service/                          # Application orchestration layer
+    │   │   └── CheckoutService.java         # Coordinates domain transitions, side-effects, and failure recovery
+    │   ├── adapters/                         # Concrete infrastructure implementations of ports
+    │   │   └── InMemoryOrderRepository.java # Thread-safe concurrent map store for testing/prototyping
+    │   └── exceptions/                       # Domain and infrastructure exception definitions
+    │       ├── CheckoutException.java       # Base exception class
+    │       ├── PaymentDeclinedException.java# Direct payment refusal exception
+    │       ├── InvalidTransitionException.java # Illegal state machine transition attempt
+    │       └── ...                           # Timeout and order lookup exceptions
+    └── test/java/com/gametime/checkout/
+        ├── domain/                           # Unit tests for domain entity rules and state invariants
+        │   └── OrderTest.java
+        ├── service/                          # Tests for workflow orchestration, happy path, and failure recovery
+        │   └── CheckoutServiceTest.java
+        └── support/                          # Test doubles / fakes for external ports
+            ├── FakePaymentGateway.java      # Configurable fake for testing payment scenarios (success, decline, timeout)
+            └── FakeTicketIssuer.java        # Configurable fake for testing ticket issuance scenarios
+```
+
 ## What I Built and Why
 
 Separated pure domain transition rules from external side-effects using a clean Architecture/Ports & Adapters (Hexagonal) pattern:
