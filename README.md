@@ -2,48 +2,34 @@
 
 Built this order state machine service to implement stage-dependent failure recovery and compensating transactions for a ticketing checkout flow.
 
+## Project Prompt
+
+> I would Like to implement the API for Customer Service Representatives to retrieve the Needs Attention Orders. Below are the functional Requirements for the API
+> 
+> 1. Create GET API to retrieve orders with orderState as NEEDS_ATTENTION. 
+> 2. Input Parameters would be a Data Range to select the orders in that date range. Date range can be optional and defaulted to last 3 calendar days if not provided. these can be query parameters for the API. 
+> 3. I would also add the paginationCursor as a query parameter which would provide the last retrieved orderId.
+> 4. Now coming to the response
+>     1. Order Id
+>     2. Order Status
+>     3. Needs Attention Reason
+>     4. Days in this state
+>     5. Priority
+>     6. Notes
+>     the above all will be an order object with displaying array of orders.
+> At the end we will have last order id which could be used as a page cursor for the next api request
+> 
+> Non Functional Requirements
+> 1. The response must be sorted in the order of priority. priority is calculated by the amount of time the order is in needs attention status.
+> 2. should be fault tolerant with respect to db calls. assume db calls for this exercise.
+> use spring springboot for this api. it should be structured into controller, service interface and serviceImpl classes with appropriate exception handling and user input validation.
+
 ## How to Run
 
 Used Java 17 and Maven for this project. You can run all the tests using:
 
 ```bash
 mvn clean test
-```
-
-## Project Directory Structure
-
-```
-.
-├── pom.xml                                   # Maven dependencies & build configuration
-├── README.md                                 # Project documentation & architectural decisions
-└── src/
-    ├── main/java/com/gametime/checkout/
-    │   ├── domain/                           # Core domain entities, state enums, and transition rules (pure domain logic)
-    │   │   ├── Order.java                   # Domain Aggregate managing order lifecycle & transition validation
-    │   │   ├── OrderState.java              # Lifecycle states (INITIALIZED, PAYMENT_AUTHORIZED, COMPLETED, etc.)
-    │   │   └── StateTransition.java         # Immutable record tracking state history & timestamps
-    │   ├── ports/                            # Boundaries/interfaces for external service integrations
-    │   │   ├── PaymentGateway.java          # Interface for payment authorization & void operations
-    │   │   ├── TicketIssuer.java            # Interface for ticket issuance
-    │   │   ├── OrderRepository.java         # Interface for order persistence
-    │   │   └── *Request.java                # Value object DTOs passed across port boundaries
-    │   ├── service/                          # Application orchestration layer
-    │   │   └── CheckoutService.java         # Coordinates domain transitions, side-effects, and failure recovery
-    │   ├── adapters/                         # Concrete infrastructure implementations of ports
-    │   │   └── InMemoryOrderRepository.java # Thread-safe concurrent map store for testing/prototyping
-    │   └── exceptions/                       # Domain and infrastructure exception definitions
-    │       ├── CheckoutException.java       # Base exception class
-    │       ├── PaymentDeclinedException.java# Direct payment refusal exception
-    │       ├── InvalidTransitionException.java # Illegal state machine transition attempt
-    │       └── ...                           # Timeout and order lookup exceptions
-    └── test/java/com/gametime/checkout/
-        ├── domain/                           # Unit tests for domain entity rules and state invariants
-        │   └── OrderTest.java
-        ├── service/                          # Tests for workflow orchestration, happy path, and failure recovery
-        │   └── CheckoutServiceTest.java
-        └── support/                          # Test doubles / fakes for external ports
-            ├── FakePaymentGateway.java      # Configurable fake for testing payment scenarios (success, decline, timeout)
-            └── FakeTicketIssuer.java        # Configurable fake for testing ticket issuance scenarios
 ```
 
 ## What I Built and Why
@@ -70,6 +56,41 @@ Modeled the order lifecycle through the following state transitions:
 3. **Broad exception handling during compensation:** Caught broad {@code RuntimeException} instances during external calls so that socket timeouts or unhandled client exceptions still trigger compensating void attempts.
 4. **Idempotency:** Generated deterministic idempotency keys ({@code orderId:operation}) to safely handle client retries without double-charging or duplicate fulfillment.
 
+## APIs
+
+### Needs Attention Orders API
+
+Retrieves orders that are currently in the `NEEDS_ATTENTION` state, sorted by priority (amount of time in this state, oldest first).
+
+**Endpoint:** `GET /api/v1/customer-service/orders/needs-attention`
+
+#### Request Parameters
+
+| Parameter | Type | Required | Description | Default |
+| :--- | :--- | :--- | :--- | :--- |
+| `startDate` | string (ISO Date YYYY-MM-DD) | No | The start date to filter orders | Last 3 calendar days |
+| `endDate` | string (ISO Date YYYY-MM-DD) | No | The end date to filter orders | Today |
+| `paginationCursor` | string | No | The `orderId` of the last retrieved order for cursor-based pagination | `null` |
+| `limit` | integer | No | The maximum number of orders to return per page | 50 |
+
+#### Response
+
+```json
+{
+  "orders": [
+    {
+      "orderId": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "NEEDS_ATTENTION",
+      "needsAttentionReason": "Fulfillment failed and void failed",
+      "daysInState": 2,
+      "priority": 1,
+      "notes": "Fulfillment failed and void failed"
+    }
+  ],
+  "nextPaginationCursor": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
 ## Tradeoffs I Made
 
 * **In-Memory Repository:** I used an in-memory `ConcurrentHashMap` store for testing so I could keep the prototype lightweight and dependency-free without requiring a database container.
@@ -82,11 +103,3 @@ Modeled the order lifecycle through the following state transitions:
 2. **Optimistic Locking:** I would add a `@Version` attribute to `Order` for database-level concurrency control.
 3. **Client-Provided Idempotency Keys:** I would support client-generated UUID keys so clients can retry requests with updated parameters.
 4. **Automated Reconciliation Sweeper:** I would build a background worker to periodically reconcile `NEEDS_ATTENTION` orders against external provider APIs.
-
-## How AI Was Leveraged
-
-AI (Antigravity pair-programmer) was used as a force-multiplier throughout this take-home exercise in the following areas:
-
-* **Code Review & Edge-Case Identification:** Leveraged AI to review implementation code to catch subtle edge cases—such as handling ambiguous network timeouts differently than hard payment declines, and ensuring broad exception handling around compensating void transactions.
-* **Test Generation & Test Doubles:** Accelerated the creation of comprehensive unit tests and configurable test doubles (`FakePaymentGateway`, `FakeTicketIssuer`), expanding test coverage across edge-case state transition paths.
-* **Architecture & Documentation:** Collaborated with AI to refine Hexagonal (Ports & Adapters) package boundaries, structure directory layouts, and document architectural decisions cleanly.

@@ -7,6 +7,7 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 // Pure domain entity representing an Order state machine and its audit log.
@@ -109,6 +110,16 @@ public final class Order {
 
     public List<StateTransition> getHistory() {
         return List.copyOf(history);
+    }
+
+    public Optional<StateTransition> getNeedsAttentionTransition() {
+        for (int i = history.size() - 1; i >= 0; i--) {
+            StateTransition transition = history.get(i);
+            if (transition.toState() == OrderState.NEEDS_ATTENTION) {
+                return Optional.of(transition);
+            }
+        }
+        return Optional.empty();
     }
 
     @Override
