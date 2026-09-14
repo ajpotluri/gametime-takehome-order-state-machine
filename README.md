@@ -2,7 +2,7 @@
 
 Built this order state machine service to implement stage-dependent failure recovery and compensating transactions for a ticketing checkout flow.
 
-## Project Prompt
+## API Generating Prompt ( During Interview with Leilani)
 
 > I would Like to implement the API for Customer Service Representatives to retrieve the Needs Attention Orders. Below are the functional Requirements for the API
 > 
